@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>反應大賽 Reaction Duel｜好友邀請 Friend invite</title>
+<style>
+  :root { --ink:#1d1630; --cream:#fff6e5; --orange:#ff7a1a; --yellow:#ffd23f; --muted:#6b6380; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--cream); color:var(--ink); min-height:100vh;
+         font:16px/1.6 -apple-system, "PingFang TC", "Hiragino Sans", "Apple SD Gothic Neo", "Noto Sans TC", "Helvetica Neue", sans-serif; }
+  main { max-width:440px; margin:0 auto; padding:36px 22px 60px; text-align:center; }
+  .logo { width:84px; height:84px; margin:0 auto 14px; }
+  h1 { font-size:26px; line-height:1.3; margin:0 0 6px; }
+  .lead { color:var(--muted); margin:0 0 22px; }
+  .code { display:inline-block; background:#fff; border:3px solid var(--ink); border-radius:18px;
+          box-shadow:0 5px 0 var(--ink); padding:12px 22px; margin:0 0 26px;
+          font:900 34px/1.1 ui-rounded, -apple-system, sans-serif; letter-spacing:4px; }
+  .code small { display:block; font-size:12px; letter-spacing:0; color:var(--muted); font-weight:700; margin-bottom:4px; }
+  .btn { display:block; width:100%; border:3px solid var(--ink); border-radius:16px; box-shadow:0 5px 0 var(--ink);
+         padding:14px 16px; margin:0 0 16px; font-family:inherit; font-size:18px; font-weight:800; line-height:1.2;
+         color:var(--ink); background:#fff; text-decoration:none; cursor:pointer; }
+  .btn:active { transform:translateY(3px); box-shadow:0 2px 0 var(--ink); }
+  .primary { background:var(--orange); color:#fff; }
+  .steps { text-align:left; background:#fff; border:2.5px dashed #e6dcc8; border-radius:16px; padding:14px 18px; margin:10px 0 0; }
+  .steps ol { margin:6px 0 0; padding-left:22px; }
+  .steps p { margin:0; font-weight:800; }
+  .toast { min-height:24px; color:#1a8a4a; font-weight:800; margin:-6px 0 10px; }
+  .bad { background:#fff; border:2.5px solid var(--ink); border-radius:16px; padding:16px; }
+  footer { margin-top:30px; font-size:13px; color:var(--muted); }
+  footer a { color:#c4540a; }
+</style>
+</head>
+<body>
+<main>
+  <!-- 品牌閃電（自繪 SVG） -->
+  <svg class="logo" viewBox="0 0 84 84" aria-hidden="true">
+    <rect x="4" y="8" width="76" height="72" rx="22" fill="#1d1630"/>
+    <rect x="4" y="4" width="76" height="72" rx="22" fill="#ff7a1a" stroke="#1d1630" stroke-width="4"/>
+    <path d="M47 14 L24 46 H39 L34 68 L60 32 H44 Z" fill="#ffd23f" stroke="#1d1630" stroke-width="4" stroke-linejoin="round"/>
+  </svg>
+
+  <div id="ok" hidden>
+    <h1 id="t-title"></h1>
+    <p class="lead" id="t-lead"></p>
+    <div class="code"><small id="t-codeLabel"></small><span id="code"></span></div>
+    <a class="btn primary" id="open"></a>
+    <a class="btn" id="store" href="https://apps.apple.com/app/id6847930885"></a>
+    <button class="btn" id="copy" type="button"></button>
+    <div class="toast" id="toast" role="status"></div>
+    <div class="steps"><p id="t-stepsTitle"></p><ol id="steps"></ol></div>
+  </div>
+
+  <div id="invalid" class="bad" hidden>
+    <h1 id="t-badTitle"></h1>
+    <p id="t-badBody"></p>
+    <a class="btn primary" href="https://apps.apple.com/app/id6847930885" id="t-badStore"></a>
+  </div>
+
+  <footer><a href="support.html">Support</a> · <a href="privacy.html">Privacy</a></footer>
+</main>
+<script>
+// 好友碼：8 碼，字元同伺服器（不含 I、L、O、0、1）。頁面不呼叫任何伺服器、不記錄任何資料。
+const T = {
+  zh: {
+    title: "朋友邀你一起比反應！", lead: "《反應大賽》60 秒 1 對 1，加好友就能直接下戰書。",
+    codeLabel: "好友碼", open: "打開反應大賽，加為好友", store: "還沒安裝？到 App Store 下載",
+    copy: "複製好友碼", copied: "已複製好友碼", stepsTitle: "還沒安裝的話：",
+    steps: ["先按「複製好友碼」", "到 App Store 下載「反應大賽」", "打開 App →「朋友」→ 按「貼上」→「加好友」"],
+    badTitle: "這個邀請連結無效", badBody: "請朋友重新分享一次好友碼。", badStore: "下載反應大賽"
+  },
+  en: {
+    title: "A friend challenged you!", lead: "Reaction Duel: 60-second 1v1 reflex duels. Add them as a friend to start.",
+    codeLabel: "Friend code", open: "Open Reaction Duel and add friend", store: "Not installed? Get it on the App Store",
+    copy: "Copy friend code", copied: "Friend code copied", stepsTitle: "Don't have the app yet?",
+    steps: ["Tap \u201cCopy friend code\u201d", "Download \u201cReaction Duel\u201d from the App Store", "Open the app \u2192 Friends \u2192 Paste \u2192 Add friend"],
+    badTitle: "This invite link isn't valid", badBody: "Ask your friend to share their friend code again.", badStore: "Get Reaction Duel"
+  },
+  ja: {
+    title: "友達から対戦のお誘いです！", lead: "Reaction Duel は60秒の1対1反射神経バトル。フレンドになって対戦しよう。",
+    codeLabel: "フレンドコード", open: "アプリを開いてフレンド追加", store: "未インストールの方は App Store へ",
+    copy: "フレンドコードをコピー", copied: "コピーしました", stepsTitle: "アプリをお持ちでない方：",
+    steps: ["「フレンドコードをコピー」をタップ", "App Store で「Reaction Duel」をダウンロード", "アプリを開いて「フレンド」→「ペースト」→「追加」"],
+    badTitle: "この招待リンクは無効です", badBody: "もう一度フレンドコードを送ってもらってください。", badStore: "Reaction Duel をダウンロード"
+  },
+  ko: {
+    title: "친구가 대결을 신청했어요!", lead: "Reaction Duel은 60초 1:1 반응속도 대결이에요. 친구로 추가하고 붙어 보세요.",
+    codeLabel: "친구 코드", open: "앱을 열고 친구 추가", store: "아직 앱이 없나요? App Store에서 받기",
+    copy: "친구 코드 복사", copied: "복사했어요", stepsTitle: "아직 앱이 없다면:",
+    steps: ["\u2018친구 코드 복사\u2019를 누르세요", "App Store에서 \u2018Reaction Duel\u2019을 받으세요", "앱을 열고 \u2018친구\u2019 \u2192 \u2018붙여넣기\u2019 \u2192 \u2018친구 추가\u2019"],
+    badTitle: "유효하지 않은 초대 링크예요", badBody: "친구에게 친구 코드를 다시 보내 달라고 해 주세요.", badStore: "Reaction Duel 받기"
+  }
+};
+const langs = (navigator.languages || [navigator.language || "en"]).map(l => l.toLowerCase());
+const pick = (() => {
+  for (const l of langs) {
+    if (l.startsWith("zh")) return "zh";
+    if (l.startsWith("ja")) return "ja";
+    if (l.startsWith("ko")) return "ko";
+    if (l.startsWith("en")) return "en";
+  }
+  return "en";
+})();
+const t = T[pick];
+document.documentElement.lang = { zh: "zh-Hant", en: "en", ja: "ja", ko: "ko" }[pick];
+const set = (id, text) => { document.getElementById(id).textContent = text; };
+
+const raw = (new URLSearchParams(location.search).get("c") || "").toUpperCase();
+const code = /^[A-HJKMNP-Z2-9]{8}$/.test(raw) ? raw : null;
+
+if (code) {
+  document.getElementById("ok").hidden = false;
+  set("t-title", t.title); set("t-lead", t.lead); set("t-codeLabel", t.codeLabel); set("code", code);
+  const open = document.getElementById("open");
+  open.textContent = t.open;
+  open.href = "reactionduel://friend/" + code;
+  set("store", t.store); set("copy", t.copy); set("t-stepsTitle", t.stepsTitle);
+  const ol = document.getElementById("steps");
+  t.steps.forEach(s => { const li = document.createElement("li"); li.textContent = s; ol.appendChild(li); });
+  document.getElementById("copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(code); } catch (e) {
+      const r = document.createRange(); r.selectNodeContents(document.getElementById("code"));
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand("copy");
+    }
+    set("toast", t.copied);
+  });
+} else {
+  document.getElementById("invalid").hidden = false;
+  set("t-badTitle", t.badTitle); set("t-badBody", t.badBody); set("t-badStore", t.badStore);
+}
+</script>
+</body>
+</html>
